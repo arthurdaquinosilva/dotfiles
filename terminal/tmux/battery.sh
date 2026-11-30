@@ -37,4 +37,4 @@ else
   color="default"
 fi
 
-printf 'bat: #[fg=%s,bold]%s%%#[default]' "$color" "$percent"
+printf 'ϟ bat: #[fg=%s,bold]%s%%#[default]' "$color" "$percent"
