@@ -57,8 +57,7 @@ bindkey -M viins '^O' fb-widget
 bindkey -M vicmd '^O' fb-widget
 # The following lines have been added by Docker Desktop to enable Docker CLI completions.
 fpath=(/Users/arthurdaquino/.docker/completions $fpath)
-autoload -Uz compinit
-compinit
+# (compinit is already run by oh-my-zsh)
 # End of Docker CLI completions
 
 #THIS MUST BE AT THE END OF THE FILE FOR SDKMAN TO WORK!!!
@@ -82,12 +81,7 @@ export PATH="/Users/arthurdaquino/.local/bin:$PATH"
 # >>> grok installer >>>
 export PATH="$HOME/.grok/bin:$PATH"
 fpath=(~/.grok/completions/zsh $fpath)
-autoload -Uz compinit && compinit -C
 # <<< grok installer <<<
-
-export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
-[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
 
 test -e "${HOME}/.iterm2_shell_integration.zsh" && source "${HOME}/.iterm2_shell_integration.zsh"
 

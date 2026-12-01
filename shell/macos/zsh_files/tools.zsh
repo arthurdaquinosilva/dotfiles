@@ -43,29 +43,36 @@ if [[ -f "/opt/homebrew/bin/brew" ]]; then
     eval "$(/opt/homebrew/bin/brew shellenv)"
 fi
 
-# Node.js / NVM (load from ~/.nvm if available)
+# Node.js / NVM (lazy-loaded: sourcing nvm.sh costs ~0.1s per shell)
 export NVM_DIR="$HOME/.nvm"
 if [[ -s "$NVM_DIR/nvm.sh" ]]; then
-    source "$NVM_DIR/nvm.sh"
-fi
-if [[ -s "$NVM_DIR/bash_completion" ]]; then
-    source "$NVM_DIR/bash_completion"
-fi
+    # Put the newest installed node on PATH directly so node/npm work immediately
+    _nvm_default_bin=("$NVM_DIR"/versions/node/*(NOn[1]/N))
+    [[ -n "$_nvm_default_bin" ]] && export PATH="$_nvm_default_bin/bin:$PATH"
+    unset _nvm_default_bin
 
-# Automatic node version switching
-autoload -U add-zsh-hook
-load-nvmrc() {
-  local nvmrc_path
-  nvmrc_path="$(nvm_find_nvmrc)"
+    _nvm_lazy_load() {
+        unfunction nvm 2>/dev/null
+        source "$NVM_DIR/nvm.sh"
+        [[ -s "$NVM_DIR/bash_completion" ]] && source "$NVM_DIR/bash_completion"
+    }
+    nvm() { _nvm_lazy_load; nvm "$@"; }
 
-  if [ -n "$nvmrc_path" ]; then
-      nvm use
-  elif [ "$(nvm version)" != "$(nvm version default)" ]; then
-      nvm use default
-  fi
-}
-add-zsh-hook chpwd load-nvmrc
-load-nvmrc
+    # Automatic node version switching: only loads nvm when a .nvmrc is found
+    autoload -U add-zsh-hook
+    load-nvmrc() {
+        local dir="$PWD"
+        while [[ "$dir" != "/" && ! -f "$dir/.nvmrc" ]]; do dir="${dir:h}"; done
+        if [[ -f "$dir/.nvmrc" ]]; then
+            (( $+functions[nvm_find_nvmrc] )) || _nvm_lazy_load
+            nvm use && _NVMRC_ACTIVE=1
+        elif [[ -n "$_NVMRC_ACTIVE" ]]; then
+            nvm use default && unset _NVMRC_ACTIVE
+        fi
+    }
+    add-zsh-hook chpwd load-nvmrc
+    load-nvmrc
+fi
 
 # Python / Pyenv (only if installed)
 if [[ -d "$HOME/.pyenv" ]]; then
