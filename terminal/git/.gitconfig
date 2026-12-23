@@ -1,6 +1,6 @@
 [user]
 	name = Arthur D'Aquino
-	email = arthurdaquinosilva@gmail.com
+	email = 229178697+arthurdaquinosilva@users.noreply.github.com
 
 [core]
 	editor = vim
@@ -61,3 +61,9 @@
 
 [include]
 	path = ~/.gitconfig.local
+[credential "https://github.com"]
+	helper = 
+	helper = !/opt/homebrew/bin/gh auth git-credential
+[credential "https://gist.github.com"]
+	helper = 
+	helper = !/opt/homebrew/bin/gh auth git-credential
