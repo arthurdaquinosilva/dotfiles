@@ -15,6 +15,13 @@ GUTTER=$'\e[38;2;59;66;97m'      # history marker
 COMMENT=$'\e[38;2;86;95;137m'    # URL (secondary text)
 RESET=$'\e[0m'
 
+# macOS protects other apps' data: without Full Disk Access the terminal can't read Chrome's folder
+if ! ls "$CHROME" >/dev/null 2>&1; then
+  echo "fb: can't read Chrome's data ($CHROME): macOS blocked access." >&2
+  echo "    Grant your terminal app Full Disk Access in System Settings → Privacy & Security → Full Disk Access, then restart it." >&2
+  exit 1
+fi
+
 profiles=()
 for p in "$CHROME"/Default "$CHROME"/Profile\ *; do
   [[ -d "$p" ]] && profiles+=("$p")
