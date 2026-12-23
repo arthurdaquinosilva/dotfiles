@@ -50,8 +50,10 @@ install_homebrew_packages() {
     brew install mactop asitop htop btop glances
     brew install ripgrep the_silver_searcher tree fzf zoxide bat
     brew install tmux tmuxinator lazygit lazydocker
-    brew install gh translate-shell git-split-diffs
+    brew install gh translate-shell  # git-split-diffs comes from npm (setup_nvm_and_node)
     brew install nvm pyenv go vim
+    # Python < 3.13 cannot build against OpenSSL 4 (Homebrew's default "openssl")
+    brew install openssl@3 readline xz
     command_exists make || brew install make
     brew install mysql postgresql@15
 
@@ -161,7 +163,7 @@ main() {
     install_clipboard_server
     install_oh_my_zsh
     setup_nvm_and_node "$BREW_PREFIX"
-    setup_pyenv_and_python
+    PYTHON_BUILD_HOMEBREW_OPENSSL_FORMULA="openssl@3" setup_pyenv_and_python
     configure_fzf
     setup_tmux_plugins
     setup_vim_plugins "$BREW_PREFIX/bin/vim"

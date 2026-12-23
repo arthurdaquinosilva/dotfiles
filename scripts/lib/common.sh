@@ -75,6 +75,15 @@ wait_for_user() {
 }
 
 prompt_user_details() {
+    # Reuse the identity from a previous run instead of asking again
+    USER_FULL_NAME=$(git config --global --get user.name 2>/dev/null || true)
+    USER_EMAIL=$(git config --global --get user.email 2>/dev/null || true)
+    if [[ -n "$USER_FULL_NAME" && -n "$USER_EMAIL" ]]; then
+        export USER_FULL_NAME USER_EMAIL
+        log_info "Using existing Git identity: $USER_FULL_NAME <$USER_EMAIL>"
+        return 0
+    fi
+
     log_info "Please enter your details for Git and SSH configuration."
 
     echo -e "${YELLOW}Enter your full name (e.g., Arthur D'Aquino):${NC}"
@@ -152,11 +161,19 @@ setup_symlinks() {
 # ============================================================================
 # GITHUB
 # ============================================================================
+github_ssh_works() {
+    ssh -T git@github.com -o StrictHostKeyChecking=accept-new -o BatchMode=yes -o ConnectTimeout=10 2>&1 \
+        | grep -q "successfully authenticated"
+}
+
 setup_github_ssh() {
     log_info "Setting up GitHub SSH keys..."
 
-    git config --global user.email "$USER_EMAIL"
-    git config --global user.name "$USER_FULL_NAME"
+    # Only write when changed — after symlinking, ~/.gitconfig is the tracked dotfiles copy
+    [[ "$(git config --global --get user.email 2>/dev/null)" == "$USER_EMAIL" ]] \
+        || git config --global user.email "$USER_EMAIL"
+    [[ "$(git config --global --get user.name 2>/dev/null)" == "$USER_FULL_NAME" ]] \
+        || git config --global user.name "$USER_FULL_NAME"
 
     local ssh_dir="$HOME/.ssh"
     local ssh_key="$ssh_dir/id_ed25519"
@@ -194,6 +211,11 @@ setup_github_ssh() {
         ssh-add "$ssh_key" >/dev/null 2>&1 || true
     fi
 
+    if github_ssh_works; then
+        log_success "GitHub SSH already working — skipping key upload"
+        return 0
+    fi
+
     log_info "Your public SSH key:"
     echo -e "${GREEN}$(cat "$ssh_key.pub")${NC}"
     echo ""
@@ -209,7 +231,7 @@ setup_github_ssh() {
     echo -e "${YELLOW}Press Enter after adding the key to GitHub...${NC}"
     read -r
 
-    if ssh -T git@github.com -o StrictHostKeyChecking=accept-new 2>&1 | grep -q "successfully authenticated"; then
+    if github_ssh_works; then
         log_success "GitHub SSH connection successful!"
     else
         log_warning "SSH test failed — run later: ssh -T git@github.com"
@@ -439,6 +461,11 @@ setup_claude_auth() {
 
     if ! command_exists claude; then
         log_warning "Claude Code not in PATH — authenticate manually by running: claude"
+        return 0
+    fi
+
+    if claude auth status 2>/dev/null | grep -q '"loggedIn": *true'; then
+        log_success "Claude Code already authenticated"
         return 0
     fi
 
